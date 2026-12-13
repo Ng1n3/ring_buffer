@@ -23,6 +23,26 @@ func New[T any](size int, overwrite bool) *RingBuffer[T] {
 	}
 }
 
+func (r *RingBuffer[T]) Len() int {
+	return r.count
+}
+
+func (r *RingBuffer[T]) Cap() int {
+	return r.size
+}
+
+func (r *RingBuffer[T]) Full() bool {
+	return r.count == r.size
+}
+
+func (r *RingBuffer[T]) Empty() bool {
+	return r.count == 0
+}
+
+func (r *RingBuffer[T]) SetOverWrite(overwrite bool) {
+	r.overwrite = overwrite
+}
+
 func (r *RingBuffer[T]) Insert(input T) bool {
 	if r.count == r.size {
 		if !r.overwrite {
