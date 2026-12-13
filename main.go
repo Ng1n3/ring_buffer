@@ -3,65 +3,65 @@ package main
 import "fmt"
 
 type RingBuffer[T any] struct {
-	data       []T
-	size       int
-	nextRead   int
-	lastInsert int
-	count      int
+	data      []T
+	size      int
+	count     int
+	overwrite bool
+	nextRead  int
+	nextWrite int
 }
 
-func New[T any](size int) *RingBuffer[T] {
+func New[T any](size int, overwrite bool) *RingBuffer[T] {
+	if size <= 0 {
+		panic("ring buffer size must be greater than zero")
+	}
+
 	return &RingBuffer[T]{
-		data:       make([]T, size),
-		size:       size,
-		lastInsert: -1,
-		count:      0,
+		overwrite: overwrite,
+		size:      size,
+		data:      make([]T, size),
 	}
 }
 
-func (r *RingBuffer[T]) Insert(input T) {
-	if r.size <= 0 {
-		return
-	}
+func (r *RingBuffer[T]) Insert(input T) bool {
+	if r.count == r.size {
+		if !r.overwrite {
+			return false
+		}
 
-	r.lastInsert = (r.lastInsert + 1) % r.size
-	r.data[r.lastInsert] = input
-
-	if r.count < r.size {
-		r.count++
-	} else {
+		// Discard the oldest item.
 		r.nextRead = (r.nextRead + 1) % r.size
+	} else {
+		r.count++
 	}
+
+	r.data[r.nextRead] = input
+	r.nextWrite = (r.nextWrite + 1) % r.size
+
+	return true
 }
 
 func (r *RingBuffer[T]) Read() []T {
 	output := make([]T, 0, r.count)
+
 	for i := 0; i < r.count; i++ {
 		output = append(output, r.data[r.nextRead])
 		r.nextRead = (r.nextRead + 1) % r.size
 	}
+
 	r.count = 0
-	r.lastInsert = -1
+	r.nextRead = r.nextWrite
+
 	return output
 }
 
 func main() {
-	rb := New[int](5)
-	fmt.Println("Empty test")
+	rb := New[int](5, true)
 
-	fmt.Println(rb.Read())
-
-	currentRune := 'a' - 1
-	for i := 0; i < 10; i++ {
-		currentRune++
-		rb.Insert(int(currentRune))
+	for i := 1; i <= 10; i++ {
+		inserted := rb.Insert(i)
+		fmt.Println("inserted: ", i, inserted)
 	}
 
-	fmt.Println("Full test:")
-	var word []string
-	for _, v := range rb.Read() {
-		word = append(word, string(v))
-	}
-
-	fmt.Println(word)
+	fmt.Println("Read: ", rb.Read())
 }
