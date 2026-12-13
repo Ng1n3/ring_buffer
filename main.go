@@ -35,7 +35,10 @@ func (r *RingBuffer[T]) Insert(input T) bool {
 		r.count++
 	}
 
-	r.data[r.nextRead] = input
+	// Write to next available position
+	r.data[r.nextWrite] = input
+
+	// Advance the write position
 	r.nextWrite = (r.nextWrite + 1) % r.size
 
 	return true
